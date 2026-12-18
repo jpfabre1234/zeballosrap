@@ -91,6 +91,7 @@ dialog[open]{display:flex;flex-direction:column}
 #qout .pick small{display:block;margin-top:3px;font:400 12px/1.3 "JetBrains Mono",monospace;color:var(--dim)}
 #qout .cp{min-width:64px;min-height:44px;background:none;border:0;color:#fff;cursor:pointer}
 #qout .cp:hover{color:var(--acc)}
+#qout li.sep{color:var(--dim);padding:10px 0 6px;font-size:12px}
 #qhead{color:var(--acc)!important}
 #qmore{align-self:flex-start;margin-top:6px}
 /* celular: los captions abajo, sobre un degradé, para no tapar la compu */
@@ -313,22 +314,40 @@ function tail(t){
  return{c,a:vs.length>1?vs[0]+vs[vs.length-1]:vs};
 }
 const rima=t=>tail(t).c,asn=t=>tail(t).a;
-/* palabras que llevan a cada mood */
+/* ---------- entender el pedido ---------- */
+/* raíz: saca diminutivos y plurales (hermanitas → herman) */
+const stem=w=>{w=norm(w).replace(/\s/g,"");for(const x of["citos","citas","cito","cita","itos","itas","ito","ita","illos","illas","illo","illa"])if(w.length-x.length>=3&&w.endsWith(x)){w=w.slice(0,-x.length);break}
+ if(w.length>4&&w.endsWith("es"))w=w.slice(0,-2);else if(w.length>3&&w.endsWith("s"))w=w.slice(0,-1);return w};
+const near=(a,b)=>{if(a===b)return true;const m=Math.min(a.length,b.length);if(m<4)return false;let k=0;while(k<m&&a[k]===b[k])k++;return k>=4&&k>=m-1};
+const toks=t=>norm(t).split(/\s+/).filter(Boolean);
+/* palabras y frases que llevan a cada categoría (sin tildes, separadas por coma) */
 const MW={
- amor:"amor amo enamor novia novio quiero beso abrazo linda lindo ella crush pareja cita corazon mi vida",
- desamor:"ex corte cortamos terminamos dejo deje visto ghost adios basta mintio miente cuerno engano no me habla se fue olvidar otra otro traicion extrano",
- familia:"mama mami papa viejo vieja abuela abuelo hermano hermana familia casa hijo hija",
- amigos:"amigos amigo pibes ñeris barrio junta banda aguante compa hermanos",
- "bajón":"triste bajon mal solo sola cansado harto llorar ansiedad dormir depre vacio nadie perdido no puedo",
- ego:"nuevo tema salio propio fuego mejor rompe temazo crack flow gane corona rey arriba exito estreno lanzamiento numero uno envidia haters joda fiesta",
- futuro:"arranco cero metele seguir sueno sueño lograr ganar esfuerzo objetivo adelante aflojar volver levantar puedo meta futuro mañana manana"
+ amor:"amor,amo,enamorado,enamorada,novia,novio,beso,besar,abrazo,linda,lindo,hermosa,crush,pareja,cita,corazon,mi vida,te quiero,me gusta,mariposas,deseo,piel,cama,juntos,amar,romantico,te amo",
+ desamor:"ex,cortamos,cortar,terminamos,termino,me dejo,la deje,lo deje,visto,leido,me dejo en leido,me clavo el visto,ghost,ghosteo,adios,mintio,mentira,miente,cuerno,cuernos,engano,infiel,traicion,toxica,toxico,me bloqueo,bloqueado,no me habla,no me contesta,se fue,olvidar,olvidarte,extrano,extranar,despecho,celos,con otro,con otra,la perdi,lo perdi,ruptura,separamos,me engano",
+ familia:"mama,mami,madre,papa,papi,padre,viejo,vieja,viejos,abuela,abuelo,hermano,hermana,familia,hijo,hija,tio,tia,primo,prima,sobrino,sobrina,de sangre,mi casa",
+ amigos:"amigo,amiga,pibe,pibes,neri,neris,ñeri,ñeris,barrio,junta,juntada,banda,aguante,compa,los mios,mi gente,hermano de la vida,lealtad,leal,grupo,equipo,parcero,bro",
+ "bajón":"triste,tristeza,bajon,bajoneado,mal,solo,sola,soledad,cansado,cansada,harto,harta,llorar,llorando,ansiedad,ansioso,angustia,dormir,insomnio,depre,depresion,vacio,nadie,perdido,sin ganas,no puedo mas,roto,rota,duele,dolor,oscuro",
+ ego:"tema nuevo,salio,fuego,el mejor,rompe,temazo,crack,flow,gane,ganador,corona,rey,exito,estreno,lanzamiento,numero uno,envidia,haters,facha,flex,goat,plata,guita,fama,nivel,el mas duro,los duros",
+ futuro:"arranco de cero,metele,seguir,sueno,suenos,sonar,lograr,esfuerzo,objetivo,adelante,no aflojar,levantarme,meta,metas,futuro,manana,algun dia,se viene,proximo,planes,esperanza,tiempos mejores"
 };
-const moodsOf=q=>{const n=" "+norm(q)+" ";return Object.keys(MW).filter(m=>MW[m].split(" ").some(w=>w.length>2&&n.includes(w)))};
+const PH={},WD={};for(const m in MW){const l=MW[m].split(",");PH[m]=l.filter(x=>x.includes(" "));WD[m]=l.filter(x=>!x.includes(" ")).map(stem)}
+const NEG=new Set(["no","ni","nunca","tampoco","sin"]);
+/* qué categorías nombra el pedido: frases exactas o palabras por raíz, salvo si están negadas ("no estoy triste") */
+function moodsOf(q){
+ const t=toks(q),st=t.map(stem),line=" "+t.join(" ")+" ",out=[];
+ for(const m in MW){
+  let hit=false;
+  for(const ph of PH[m]){const k=line.indexOf(" "+ph+" ");if(k<0)continue;const before=line.slice(0,k).trim().split(" ").slice(-2);if(ph.startsWith("no ")||ph.startsWith("sin ")||!before.some(w=>NEG.has(w))){hit=true;break}}
+  for(let i=0;i<st.length&&!hit;i++){if(NEG.has(t[i-1])||NEG.has(t[i-2]))continue;if(WD[m].some(w=>near(st[i],w)))hit=true}
+  if(hit)out.push(m);
+ }
+ return out;
+}
 let qres=[],seen=new Set(),lastQ="",page=0;
 const pretty=m=>m.join(" · ");
 function renderQ(head){
  $("qhead").textContent=head||"";
- $("qout").innerHTML=qres.map((r,i)=>`<li><button class="pick" data-p="${i}"><span>${esc(r.b.t)}</span>${r.b.s?`<small>${esc("«"+r.b.s+"»")}</small>`:""}</button>${canPlay(r.b)?`<button class="play" data-pl="${esc(r.b.id)}" aria-label="escuchar">▶</button>`:""}<button class="cp mono" data-q="${i}" aria-label="copiar">copiar</button></li>`).join("");
+ $("qout").innerHTML=qres.map((r,i)=>`${!strict&&i>0&&r.k<=0&&qres[i-1].k>0?'<li class="sep mono">otras, no son justo eso</li>':""}<li><button class="pick" data-p="${i}"><span>${esc(r.b.t)}</span>${r.b.s?`<small>${esc("«"+r.b.s+"»")}</small>`:""}</button>${canPlay(r.b)?`<button class="play" data-pl="${esc(r.b.id)}" aria-label="escuchar">▶</button>`:""}<button class="cp mono" data-q="${i}" aria-label="copiar">copiar</button></li>`).join("");
  $("qout").scrollTop=0;
  $("qmore").hidden=!qres.length;
 }
@@ -352,18 +371,27 @@ function ask(){
   const pal=norm(w).trim();
   if(!n5&&!n3){strict=true;qres=[];renderQ("ninguna barra de acá rima con «"+pal+"». probá con otra palabra");return}
   run(sc,(n5?n5+(n5===1?" rima":" riman")+" con «"+pal+"»":"ninguna rima exacto con «"+pal+"»")+(n3?(n5?" · después ":n3===1?" · va ":" · van ")+n3+(n3===1?" que suena parecido":" que suenan parecido"):""),true);return}
- const STOP=" esta este esto estoy tengo tiene para pero como cuando todo toda nada porque donde sobre desde hasta solo bien algo eso esa ese mucho muy hace hacer barra barras zeballos tema cancion letra decia dice era ";
- const qw=norm(q).split(/\s+/).filter(Boolean),ms=moodsOf(q),ks=qw.filter(w=>w.length>3&&!STOP.includes(" "+w+" "));
- const same=(a,b)=>a===b||a===b+"s"||a+"s"===b;
- const has=(t,k)=>norm(t).split(/\s+/).some(w=>same(w,k));
+ const STOP=new Set("esta este esto estoy estas tengo tiene para pero como cuando todo toda nada porque donde sobre desde hasta solo bien algo eso esa ese mucho muy hace hacer barra barras zeballos tema temas cancion letra decia dice era alguna algun unas frase frases decime dame tirame pasame mostrame quiero necesito busco tenes onda".split(" "));
+ /* saco el "decime barras de..." del principio: lo que importa es lo que sigue */
+ const core=norm(q).replace(/^(?:(?:decime|dame|tirame|pasame|mostrame|quiero|necesito|busco|tenes|hay|alguna|algun|una|un|unas|algo|barras?|frases?|de|que|sobre|para|con|del|la|las|los|el|zeballos|onda)\s+)+/,"");
+ const has=(t,k)=>toks(t).some(w=>near(stem(w),k));
+ /* nombre de un tema en el pedido */
+ const songs=[...new Set(bars.map(b=>b.s).filter(Boolean))],song=songs.find(x=>(" "+core+" ").includes(" "+norm(x)+" "));
+ /* si nombra un tema, el nombre no cuenta como palabra suelta ("piel" no es amor acá) */
+ const rest=song?(" "+core+" ").replace(" "+norm(song)+" "," ").trim():core;
+ const ms=moodsOf(rest),ks=toks(rest).filter(w=>w.length>3&&!STOP.has(w)).map(stem);
  /* pedazo de barra: pares de palabras seguidas del pedido que aparecen seguidas en la barra */
- const pairs=t=>{const w=norm(t).split(/\s+/).filter(Boolean),o=new Set();for(let i=0;i<w.length-1;i++)o.add(w[i]+" "+w[i+1]);return o};
+ const pairs=t=>{const w=toks(t),o=new Set();for(let i=0;i<w.length-1;i++)o.add(w[i]+" "+w[i+1]);return o};
  const qp=[...pairs(q)];
  const frag=b=>{const bp=pairs(b.t);return qp.filter(x=>bp.has(x)).length};
- const score=b=>frag(b)*6+ks.filter(k=>has(b.t,k)).length*3+(b.m||[]).filter(m=>ms.includes(m)).length*2;
+ const score=b=>frag(b)*6+(song&&b.s===song?5:0)+ks.filter(k=>has(b.t,k)).length*3+(b.m||[]).filter(m=>ms.includes(m)).length*4;
  const best=rank(score)[0],bf=best?frag(best.b):0;
- const anyHit=bars.some(b=>score(b)>0),look=/como era|esa barra|la barra|la que dice|que dice|decia|como sigue/.test(norm(q));
- run(score,bf>=2?"¿es esta? "+(best.b.s?"es de «"+best.b.s+"» · ":"")+"abajo van más parecidas":look?"esa no la tengo acá: en la web hay solo 34 barras · van las más parecidas":anyHit?"tocá una y te tiro más de esa onda":"no encontré una justa para eso · van las más escuchadas");
+ const hits=bars.filter(b=>score(b)>0).length,look=/como era|esa barra|la barra|la que dice|que dice|decia|como sigue/.test(norm(q));
+ const tail=hits&&hits<10?" · después van otras":"";
+ run(score,bf>=2?"¿es esta? "+(best.b.s?"es de «"+best.b.s+"» · ":"")+"abajo van más parecidas"
+  :look&&!hits?"esa no la tengo acá: en la web hay solo 34 barras · van otras"
+  :hits?(hits===1?"encontré 1":"encontré "+hits)+(song?" de «"+song+"»":"")+" para eso"+tail
+  :"no encontré una justa para eso · van otras");
 
 }
 function like(r){
