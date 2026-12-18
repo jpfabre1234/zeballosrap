@@ -348,7 +348,7 @@ $("qmore").onclick=()=>{if(!lastScore)return;page++;const l=rank(lastScore);if(p
 $("qgo").onclick=ask;$("q").onkeydown=e=>{if(e.key==="Enter")ask()};
 
 /* ---------- escuchar la barra: video oficial de YouTube desde el segundo de la barra ---------- */
-const YT_ID={"piel":"-ihPkj0AWKA","control r":"jPVRTe3kRFA","asimetría":"WpNQDRHsOGo","atblm":"dbhxpJKTFuA","cuando escribía asimetría":"bEE9kTXr6QM"};
+const YT_ID={"piel":"-ihPkj0AWKA","asimetría":"WpNQDRHsOGo","atblm":"dbhxpJKTFuA","cuando escribía asimetría":"bEE9kTXr6QM"};
 const MARCAR=/[?&]marcar\b/.test(location.search);if(MARCAR)B.classList.add("marcar");
 const LSA="z17at";let mine={};try{mine=JSON.parse(localStorage.getItem(LSA)||"{}")}catch(e){}
 const vid=b=>b&&b.s?YT_ID[b.s.toLowerCase()]:null;
