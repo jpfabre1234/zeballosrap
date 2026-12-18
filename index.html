@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Z17 estudio · captions con barras de Zeballos</title>
+<meta name="description" content="Fanbase no oficial. Subí tu foto y llevate un caption con una barra de Zeballos.">
+<meta property="og:title" content="Z17 estudio">
+<meta property="og:description" content="Subí tu foto y llevate un caption con una barra de Zeballos. Fanbase no oficial.">
+<meta property="og:image" content="fondo.jpg">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff;--dim:rgba(255,255,255,.62);--acc:#ffd400;--line:#1b120a;--paper:#f4e7c5}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow:hidden}
+.mono{font:13px/1.4 "JetBrains Mono",monospace;letter-spacing:.02em}
+#view{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0}
+#bg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+#shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.78));opacity:0;transition:opacity .8s;pointer-events:none}
+.done #shade,.busy #shade{opacity:1}
+#scr{position:absolute;left:0;top:0;width:400px;height:300px;transform-origin:0 0;overflow:hidden;background:#0d0d0f;pointer-events:none;transition:background .3s}
+#scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+.shot #scr img{opacity:1}
+#scr::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.14),rgba(255,255,255,0) 45%);pointer-events:none}
+#scr .lbl{position:absolute;inset:0;display:block;padding:34px 30px;text-align:left;font:400 24px/1.3 "JetBrains Mono",monospace;color:#fff;opacity:.95}
+#scr .cur{font-style:normal;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.shot #scr .lbl{display:none}
+.over #scr{background:#5a4a00}
+#scan{position:absolute;left:0;right:0;height:8px;background:#fff;box-shadow:0 0 30px 6px #fff;top:0;opacity:0}
+.busy #scan{opacity:.9;animation:sc 1.1s linear infinite alternate}
+@keyframes sc{to{top:calc(100% - 8px)}}
+#table{position:absolute;cursor:pointer;border-radius:14px;animation:ring 2.2s ease-out infinite;-webkit-tap-highlight-color:transparent}
+#hand{position:absolute;right:-6%;bottom:-18%;width:clamp(34px,3.4vw,56px);pointer-events:none;transform-origin:30% 10%;animation:tap 2.2s ease-in-out infinite;filter:drop-shadow(3px 3px 0 rgba(27,18,10,.9))}
+@keyframes tap{0%,55%,100%{transform:translate(0,0) rotate(-12deg)}65%{transform:translate(-6px,-8px) rotate(-12deg) scale(.92)}75%{transform:translate(0,0) rotate(-12deg)}}
+.used #hand,.busy #hand,.shot #hand{display:none}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,212,0,.75)}70%{box-shadow:0 0 0 22px rgba(255,212,0,0)}100%{box-shadow:0 0 0 0 rgba(255,212,0,0)}}
+.busy #table,.menu-open #table{animation:none}
+#table:focus-visible{outline:3px solid #ffd400;outline-offset:4px}
+#menu{position:absolute;transform:translate(-50%,0);display:none;flex-direction:column;align-items:center;gap:12px;z-index:3}
+.menu-open #menu{display:flex}
+.opt{position:relative;background:var(--paper);color:var(--line);border:3px solid var(--line);border-radius:8px;box-shadow:4px 4px 0 var(--line);font:800 clamp(15px,1.3vw,20px)/1 "Inter Tight";padding:.6em .9em;min-height:44px;cursor:pointer;white-space:nowrap;transform:rotate(-4deg);transition:transform .15s,box-shadow .15s;animation:pop .25s ease-out both}
+.opt.y{background:#ffd400;transform:rotate(3deg);animation-delay:.06s}
+.opt::before{content:"";position:absolute;left:50%;top:-9px;width:34px;height:14px;transform:translateX(-50%) rotate(3deg);background:rgba(255,240,190,.75);border:1px solid rgba(27,18,10,.25)}
+.opt:hover,.opt:focus-visible{transform:translateY(-3px) rotate(-1deg);box-shadow:6px 7px 0 var(--line);outline:none}
+@keyframes pop{from{opacity:0;scale:.7}}
+#caps{position:fixed;right:clamp(16px,4vw,56px);top:50%;transform:translateY(-50%);width:min(520px,calc(100vw - 32px));display:grid;gap:18px;pointer-events:none;z-index:4}
+.cap{pointer-events:auto;cursor:pointer;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;background:none;border:0;color:#fff;text-align:left;padding:0;font:800 clamp(20px,2.6vw,30px)/1.15 "Inter Tight";text-shadow:0 2px 14px rgba(0,0,0,.7);white-space:pre-line}
+.cap.in{opacity:1;transform:none}
+.cap:hover,.cap:focus-visible{color:var(--acc);outline:none}
+.cap small{display:block;margin-top:6px;font:400 13px/1.4 "JetBrains Mono",monospace;color:var(--dim);text-shadow:none}
+.tb{background:none;border:0;color:#fff;cursor:pointer;min-height:44px;padding:0 10px;text-shadow:0 1px 6px #000;font:inherit}
+.tb:hover,.tb:focus-visible{color:var(--acc);outline:none}
+#brand{position:fixed;left:18px;bottom:max(14px,env(safe-area-inset-bottom));z-index:5;text-shadow:0 2px 10px #000}
+#brand b{display:block;font:800 28px/1 "Inter Tight"}
+#brand span{color:var(--dim)}
+#status{position:fixed;left:18px;top:max(18px,env(safe-area-inset-top));color:#fff;text-shadow:0 1px 6px #000;z-index:5;max-width:60vw}
+#tools{position:fixed;right:clamp(16px,4vw,56px);bottom:max(14px,env(safe-area-inset-bottom));display:none;gap:4px;z-index:5}
+.done #tools{display:flex}
+dialog{background:#0a0a0a;color:#fff;border:1px solid #333;width:min(640px,94vw);max-height:86vh;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{font:800 28px/1.1 "Inter Tight";margin:0 0 6px;padding-right:70px}
+dialog p{color:var(--dim);margin:0 0 10px;font-size:14px}
+input[type=text]{width:100%;font:16px/1.4 "Inter Tight";color:#fff;background:#151515;border:1px solid #333;padding:10px 12px;border-radius:0}
+input:focus{outline:2px solid var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.btn{min-height:44px;padding:0 16px;border:0;background:#fff;color:#000;font:600 15px "Inter Tight";cursor:pointer}
+.close{position:absolute;right:10px;top:8px}
+#qout{list-style:none;margin:12px 0 0;padding:0;max-height:44vh;overflow:auto}
+#qout li{display:flex;gap:8px;align-items:center;border-top:1px solid #222;padding:6px 0}
+#qout li span{flex:1}
+#qout li small{color:var(--dim)}
+#qout li button{min-width:44px;min-height:44px;background:none;border:0;color:#fff;cursor:pointer}
+/* celular: los captions abajo, sobre un degradé, para no tapar la compu */
+@media (max-width:760px){
+ #shade{background:linear-gradient(180deg,rgba(0,0,0,0) 25%,rgba(0,0,0,.88) 60%)}
+ #caps{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));left:16px;right:16px;width:auto;transform:none;gap:14px;max-height:58vh;overflow:auto;pointer-events:auto}
+ .cap{font-size:21px}
+ #brand b{font-size:22px}
+ #status{max-width:calc(100vw - 36px)}
+ #tools{right:8px}
+}
+.tall #stage::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:16%;background:linear-gradient(rgba(0,0,0,0),#000);pointer-events:none}
+#hint{display:none;position:fixed;left:18px;right:18px;font:800 24px/1.2 "Inter Tight";z-index:2}
+#hint span{display:block;margin-top:8px;font:400 13px/1.4 "JetBrains Mono",monospace;color:var(--dim)}
+.tall #hint{display:block}
+.tall.done #brand{display:none}
+.tall.done #hint,.tall.busy #hint,.tall.menu-open #hint{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="view">
+ <div id="stage">
+  <img id="bg" src="fondo.jpg" alt="Ilustración: el rapero sentado en un pallet en el estudio, con una laptop al lado">
+  <div id="scr"><img id="phimg" alt=""><span class="lbl"><span id="typ"></span><i class="cur">_</i></span><div id="scan"></div></div>
+  <div id="table" role="button" tabindex="0" aria-haspopup="menu" aria-label="Abrir opciones de la compu"><svg id="hand" viewBox="0 0 48 60" aria-hidden="true"><path d="M17 4c3 0 5 2 5 5v17l2-1c3-1 5 0 6 2l1 1c2-2 5-1 6 1l1 1c3-1 6 1 6 4v10c0 8-6 14-14 14h-4c-5 0-9-3-11-7L5 37c-2-3-1-6 2-7 2-1 4 0 6 2l1 2V9c0-3 1-5 3-5z" fill="#f4e7c5" stroke="#1b120a" stroke-width="3" stroke-linejoin="round"/></svg></div>
+  <div id="shade"></div>
+  <div id="menu" role="menu">
+   <button class="opt" id="optFoto" type="button" role="menuitem">caption para tu foto</button>
+   <button class="opt y" id="optPienso" type="button" role="menuitem">¿qué estás pensando?</button>
+  </div>
+ </div>
+</div>
+<div id="hint">Tocá la compu y subí tu foto: te armo el caption con una barra de Zeballos.<span>o contale qué estás pensando y te tiro una barra</span></div>
+<div id="status" class="mono"></div>
+<div id="brand"><b>Z17</b><span class="mono">fanbase · no oficial</span></div>
+<div id="caps"></div>
+<div id="tools" class="mono">
+ <button class="tb" id="again">otra tanda</button>
+</div>
+<input id="file" type="file" accept="image/*,video/*" hidden>
+
+<dialog id="dAsk">
+ <button class="tb close mono" data-close>cerrar</button>
+ <h2>¿Qué estás pensando?</h2>
+ <p>Contá qué te pasa o qué querés decir. Seguro hay una barra de Zeballos para eso.</p>
+ <div class="row"><input id="q" type="text" style="flex:1 1 220px" placeholder="arranco de cero · algo que rime con corazón"><button class="btn" id="qgo">Buscar</button></div>
+ <p id="qstat" class="mono" style="margin-top:8px"></p>
+ <ul id="qout"></ul>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),B=document.body;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let bars=[],imgBlob=null,results=[],shown=new Set();
+/* fondo fijo: proporción y las 4 esquinas de la pantalla de la laptop */
+const AR=16/9,Q=[[.2125,.6418],[.3195,.6364],[.2285,.7787],[.334,.7573]],STK=[.275,.835],STK2=[.43,.85];
+const menu=on=>B.classList.toggle("menu-open",on);
+const status=t=>$("status").textContent=t||"";
+
+/* ---------- geometría ---------- */
+function bbox(q){const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}}
+const adj=m=>[m[4]*m[8]-m[5]*m[7],m[2]*m[7]-m[1]*m[8],m[1]*m[5]-m[2]*m[4],m[5]*m[6]-m[3]*m[8],m[0]*m[8]-m[2]*m[6],m[2]*m[3]-m[0]*m[5],m[3]*m[7]-m[4]*m[6],m[1]*m[6]-m[0]*m[7],m[0]*m[4]-m[1]*m[3]];
+const mul=(a,b)=>{const c=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[3*i+k]*b[3*k+j];c[3*i+j]=s}return c};
+const mv=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
+const basis=p=>{const m=[p[0][0],p[1][0],p[2][0],p[0][1],p[1][1],p[2][1],1,1,1];const v=mv(adj(m),[p[3][0],p[3][1],1]);return mul(m,[v[0],0,0,0,v[1],0,0,0,v[2]])};
+function matrix(dst){
+ const t=mul(basis(dst),adj(basis([[0,0],[400,0],[0,300],[400,300]])));
+ const n=t.map(v=>v/t[8]);
+ return`matrix3d(${[n[0],n[3],0,n[6],n[1],n[4],0,n[7],0,0,1,0,n[2],n[5],0,n[8]].join(",")})`;
+}
+function layout(){
+ const vw=innerWidth,vh=innerHeight,b=bbox(Q),pad=16;
+ /* celular vertical: se ve la compu y la cara (franja .19–.61 del dibujo) arriba, y abajo queda lugar para los captions */
+ if(vh>vw*1.15){
+  const w=Math.min(vw/.42,vh*.7*AR),h=w/AR;
+  Object.assign($("stage").style,{width:w+"px",height:h+"px",left:Math.min(0,Math.max(vw-w,-.19*w))+"px",top:Math.max(0,(vh-h)*.12)+"px"});
+  $("scr").style.transform=matrix(Q.map(p=>[p[0]*w,p[1]*h]));
+  Object.assign($("table").style,{left:b.x*100+"%",top:b.y*100+"%",width:b.w*100+"%",height:b.h*100+"%"});
+  const L=Math.min(0,Math.max(vw-w,-.19*w));
+  Object.assign($("menu").style,{left:(vw/2-L)+"px",top:STK[1]*100+"%"});
+  B.classList.add("tall");
+  $("hint").style.top=(Math.max(0,(vh-h)*.12)+h+12)+"px";
+  return;
+ }
+ B.classList.remove("tall");
+ const w=Math.max(vw,vh*AR),h=w/AR;
+ let left=(vw-w)/2,top=(vh-h)/2;
+ const l0=Math.min(b.x,STK[0]-.06)*w+left,l1=Math.max(b.x+b.w,STK2[0]+.07)*w+left;
+ if(l0<pad)left+=pad-l0;else if(l1>vw-pad)left-=l1-(vw-pad);
+ left=Math.min(0,Math.max(vw-w,left));
+ const t0=b.y*h+top,t1=(STK[1]+.14)*h+top;
+ if(t0<pad)top+=pad-t0;else if(t1>vh-pad)top-=t1-(vh-pad);
+ top=Math.min(0,Math.max(vh-h,top));
+ Object.assign($("stage").style,{width:w+"px",height:h+"px",left:left+"px",top:top+"px"});
+ $("scr").style.transform=matrix(Q.map(p=>[p[0]*w,p[1]*h]));
+ Object.assign($("table").style,{left:b.x*100+"%",top:b.y*100+"%",width:b.w*100+"%",height:b.h*100+"%"});
+ Object.assign($("menu").style,{left:STK[0]*100+"%",top:STK[1]*100+"%"});
+}
+addEventListener("resize",layout);
+layout();
+
+/* ---------- banco (archivo fijo) ---------- */
+async function typer(){
+ const el=$("typ"),clean=t=>t.replace(/[\p{Extended_Pictographic}‍️]/gu,"").replace(/[….]+$/,"").trim();
+ const list=bars.map(b=>clean(b.t)).filter(t=>t.length>8&&t.length<70);
+ if(!list.length||matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=list[0]||"";return}
+ for(let i=Math.floor(Math.random()*list.length);;i=(i+1+Math.floor(Math.random()*3))%list.length){
+  const t=list[i];
+  for(let k=1;k<=t.length;k++){el.textContent=t.slice(0,k);await sleep(45+Math.random()*60)}
+  await sleep(2600);
+  for(let k=t.length;k>=0;k--){el.textContent=t.slice(0,k);await sleep(14)}
+  await sleep(400);
+ }
+}
+fetch("barras.json").then(r=>r.json()).then(d=>{bars=d;typer()}).catch(()=>status("No cargaron las barras. Recargá la página."));
+
+/* ---------- la foto: cae en la pantalla de la laptop ---------- */
+async function shrink(src,w,h){
+ const s=Math.min(1,900/Math.max(w,h)),c=document.createElement("canvas");
+ c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+ return new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+}
+async function take(f){
+ if(!f)return;
+ menu(false);
+ const url=URL.createObjectURL(f);
+ try{
+  if(f.type.startsWith("video/")){
+   const v=document.createElement("video");v.src=url;v.muted=true;v.playsInline=true;
+   await new Promise((ok,ko)=>{v.onloadeddata=ok;v.onerror=ko});
+   v.currentTime=Math.min(1.5,(v.duration||2)/3);await new Promise(r=>v.onseeked=r);
+   imgBlob=await shrink(v,v.videoWidth,v.videoHeight);
+  }else if(f.type.startsWith("image/")){
+   const i=new Image();i.src=url;await i.decode();imgBlob=await shrink(i,i.naturalWidth,i.naturalHeight);
+  }else{status("Eso no es foto ni video.");return}
+ }catch(e){status("No pude leer ese archivo.");return}
+ shown.clear();clearCaps();B.classList.remove("done","shot");
+ $("phimg").src=URL.createObjectURL(imgBlob);
+ await sleep(60);B.classList.add("shot");await sleep(800);
+ B.classList.add("busy");
+ await generate();
+}
+$("table").onclick=e=>{e.stopPropagation();B.classList.add("used");menu(!B.classList.contains("menu-open"));if(B.classList.contains("menu-open"))$("optFoto").focus()};
+$("table").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("table").click()}};
+addEventListener("click",e=>{if(!e.target.closest("#menu"))menu(false)});
+addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+$("optFoto").onclick=()=>{menu(false);$("file").click()};
+$("file").onchange=e=>{take(e.target.files[0]);e.target.value=""};
+addEventListener("dragover",e=>{e.preventDefault();B.classList.add("over")});
+addEventListener("dragleave",e=>{if(!e.relatedTarget)B.classList.remove("over")});
+addEventListener("drop",e=>{e.preventDefault();B.classList.remove("over");take(e.dataTransfer.files[0])});
+addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])][0];if(f)take(f)});
+
+/* ---------- captions ---------- */
+function clearCaps(){$("caps").innerHTML="";results=[]}
+async function showCaps(){
+ $("caps").innerHTML=results.map((r,i)=>`<button class="cap" data-i="${i}">${esc(r.caption)}<small>${esc(r.why||"")}</small></button>`).join("");
+ for(const el of $("caps").children){await sleep(140);el.classList.add("in")}
+}
+$("caps").addEventListener("click",async e=>{
+ const b=e.target.closest(".cap");if(!b)return;
+ try{await navigator.clipboard.writeText(results[b.dataset.i].caption);status("Copiada.")}catch(er){status("No pude copiar: seleccioná a mano.")}
+ setTimeout(()=>status("tocá una para copiarla"),1800);
+});
+$("again").onclick=async()=>{if(!imgBlob)return;B.classList.remove("done");B.classList.add("busy");clearCaps();await generate()};
+
+async function generate(){
+ if(!bars.length){status("Todavía cargando las barras, probá de nuevo.");B.classList.remove("busy");return}
+ status("leyendo la foto…");
+ await sleep(1400);
+ const pool=bars.filter(b=>!shown.has(b.id)),pick=[...(pool.length>=5?pool:bars)].sort(()=>Math.random()-.5).slice(0,5);
+ pick.forEach(b=>shown.add(b.id));
+ results=pick.map(b=>({caption:b.t,why:""}));
+ status("tocá una para copiarla");
+ B.classList.remove("busy");B.classList.add("done");await showCaps();
+}
+
+/* ---------- ¿qué estás pensando? ---------- */
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+$("optPienso").onclick=()=>{menu(false);$("dAsk").showModal();$("q").focus()};
+const norm=w=>w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zñ]/g,"");
+function rima(t){const ws=t.split(/\s+/).map(norm).filter(Boolean);const w=ws[ws.length-1]||"";const m=w.match(/[aeiou][^aeiou]*[aeiou]?[^aeiou]*$/);return m?m[0]:w}
+let qres=[];
+function renderQ(){$("qout").innerHTML=qres.map((r,i)=>`<li><span>${esc(r.caption)}<br><small>${esc(r.why||"")}</small></span><button class="mono" data-q="${i}">copiar</button></li>`).join("")}
+$("qout").addEventListener("click",async e=>{const i=e.target.dataset?.q;if(i===undefined)return;try{await navigator.clipboard.writeText(qres[i].caption);e.target.textContent="✓"}catch(er){e.target.textContent="?"}});
+function localQ(q){
+ const m=q.match(/rim[ea]\w*\s+con\s+(.+)/i);
+ if(m){const r=rima(m[1]);return bars.filter(b=>rima(b.t.replace(/[…\.]+$/,""))===r).slice(0,8).map(b=>({caption:b.t,why:"termina en -"+r}))}
+ const ks=q.split(/\s+/).map(norm).filter(w=>w.length>3);
+ return bars.map(b=>({b,k:ks.filter(k=>norm(b.t.replace(/\s/g,"")).includes(k)).length})).filter(x=>x.k).sort((a,c)=>c.k-a.k).slice(0,8).map(x=>({caption:x.b.t,why:"coincide en palabras"}));
+}
+function ask(){
+ const q=$("q").value.trim();if(!q)return;
+ if(!bars.length){$("qstat").textContent="todavía cargando, probá de nuevo";return}
+ qres=localQ(q);
+ if(!qres.length){qres=[...bars].sort(()=>Math.random()-.5).slice(0,3).map(b=>({caption:b.t,why:"no encontré justo eso, van estas"}))}
+ renderQ();$("qstat").textContent="";
+}
+$("qgo").onclick=ask;$("q").onkeydown=e=>{if(e.key==="Enter")ask()};
+}
+</script>
+</body>
+</html>
