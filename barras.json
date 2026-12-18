@@ -6,7 +6,8 @@
 "m": [
 "amor",
 "superación"
-]
+],
+"s": "Piel"
 },
 {
 "id": "s02",
@@ -22,7 +23,8 @@
 "v": 181000,
 "m": [
 "desamor"
-]
+],
+"s": "Control R"
 },
 {
 "id": "s04",
@@ -63,7 +65,8 @@
 "v": 46000,
 "m": [
 "ego"
-]
+],
+"s": "Asimetría"
 },
 {
 "id": "s10",
@@ -80,7 +83,8 @@
 "m": [
 "escritura",
 "calle"
-]
+],
+"s": "Asimetría"
 },
 {
 "id": "s13",
@@ -105,7 +109,8 @@
 "m": [
 "bajón",
 "amor"
-]
+],
+"s": "ATBLM"
 },
 {
 "id": "s21",
@@ -121,7 +126,8 @@
 "v": 13000,
 "m": [
 "superación"
-]
+],
+"s": "Cuando escribía asimetría"
 },
 {
 "id": "s25",
@@ -185,7 +191,8 @@
 "v": 8460,
 "m": [
 "calle"
-]
+],
+"s": "Asimetría"
 },
 {
 "id": "s35",
@@ -202,7 +209,8 @@
 "m": [
 "superación",
 "ego"
-]
+],
+"s": "Cuando escribía asimetría"
 },
 {
 "id": "s38",
@@ -226,7 +234,8 @@
 "v": 5460,
 "m": [
 "bajón"
-]
+],
+"s": "Asimetría"
 },
 {
 "id": "s45",
