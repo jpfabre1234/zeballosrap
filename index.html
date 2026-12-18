@@ -7,7 +7,9 @@
 <meta name="description" content="Fanbase no oficial. Subí tu foto y llevate un caption con una barra de Zeballos.">
 <meta property="og:title" content="Z17 estudio">
 <meta property="og:description" content="Subí tu foto y llevate un caption con una barra de Zeballos. Fanbase no oficial.">
-<meta property="og:image" content="fondo.jpg">
+<meta property="og:image" content="https://jpfabre1234.github.io/zeballosrap/fondo.jpg">
+<meta property="og:url" content="https://jpfabre1234.github.io/zeballosrap/">
+<meta property="og:type" content="website">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -61,19 +63,6 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 "I
 #drop:hover,#drop:focus-visible,#drop.on{border-color:var(--acc);background:rgba(255,212,0,.08);color:#fff;outline:none}
 .spw{list-style:none;width:100%;padding:4px 0 8px;pointer-events:auto}
 .spw iframe{display:block;border-radius:12px;border:0}
-#yt::backdrop{background:rgba(0,0,0,.25)}
-#yt{position:fixed;inset:auto 16px calc(16px + env(safe-area-inset-bottom)) auto;margin:0;width:min(360px,calc(100vw - 32px));max-height:none;padding:0;background:#0a0a0a;border:1px solid #333;color:#fff;overflow:hidden}
-#yt .bar{display:flex;align-items:center;gap:6px;padding:0 0 0 10px;font:12px/1.3 "JetBrains Mono",monospace}
-#yt .bar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
-#ytbox{aspect-ratio:16/9;width:100%;background:#000}
-#ytbox iframe{width:100%;height:100%;display:block;border:0}
-#mk{display:none;gap:4px;flex-wrap:wrap;padding:6px 8px;border-top:1px solid #222}
-.marcar #mk{display:flex}
-#mk .btn{min-height:40px;padding:0 12px;font-size:13px}
-#dMark ul{list-style:none;margin:6px 0 0;padding:0;overflow:auto}
-#dMark li{display:flex;gap:8px;align-items:center;border-top:1px solid #222;padding:6px 0}
-#dMark li span{flex:1}
-#dMark li small{color:var(--dim);font:12px "JetBrains Mono",monospace}
 .cap:hover,.cap:focus-visible{color:var(--acc);outline:none}
 .cap small{display:block;margin-top:6px;font:400 13px/1.4 "JetBrains Mono",monospace;color:var(--dim);text-shadow:none}
 .tb{background:none;border:0;color:#fff;cursor:pointer;min-height:44px;padding:0 10px;text-shadow:0 1px 6px #000;font:inherit}
@@ -113,6 +102,11 @@ dialog[open]{display:flex;flex-direction:column}
  #status{max-width:calc(100vw - 36px)}
  #tools{right:8px}
 }
+/* pantallas bajas (celu acostado, ventanas chicas): captions con scroll */
+@media (max-height:600px) and (min-width:761px){
+ #caps{top:12px;bottom:56px;transform:none;max-height:none;overflow:auto;pointer-events:auto;gap:12px;width:min(460px,52vw)}
+ .cap{font-size:clamp(16px,2.2vw,22px)}
+}
 .tall #stage::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:16%;background:linear-gradient(rgba(0,0,0,0),#000);pointer-events:none}
 #hint{display:none;position:fixed;left:18px;right:18px;font:800 24px/1.2 "Inter Tight";z-index:2}
 #hint span{display:block;margin-top:8px;font:400 13px/1.4 "JetBrains Mono",monospace;color:var(--dim)}
@@ -143,19 +137,6 @@ dialog[open]{display:flex;flex-direction:column}
  <button class="tb" id="again">otra tanda</button>
 </div>
 <input id="file" type="file" accept="image/*,video/*" hidden>
-<dialog id="yt" aria-label="Reproductor">
- <div class="bar"><span id="ytname"></span><button class="tb" id="ytclose">cerrar</button></div>
- <div id="ytbox"><div id="ytp"></div></div>
- <div id="mk" class="mono"><button class="btn" id="mkback">−3 s</button><button class="btn" id="mkok" style="background:#ffd400">es acá ✓</button><span id="mkst" style="align-self:center;color:var(--dim)"></span></div>
-</dialog>
-<dialog id="dMark">
- <button class="tb close mono" data-close>cerrar</button>
- <h2>Marcar dónde suena</h2>
- <p>Tocá ▶, cuando arranque la barra tocá <b>es acá</b> en el reproductor. Al final tocá <b>copiar tiempos</b> y pasáselos a Claude.</p>
- <div class="row" style="margin-top:0"><button class="btn" id="mkcopy">copiar tiempos</button><span id="mkcs" class="mono" style="color:var(--dim)"></span></div>
- <ul id="mklist"></ul>
-</dialog>
-
 <dialog id="dFoto">
  <button class="tb close mono" data-close>cerrar</button>
  <h2>Tu foto</h2>
@@ -176,6 +157,8 @@ dialog[open]{display:flex;flex-direction:column}
 const $=i=>document.getElementById(i),B=document.body;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* copiar: portapapeles moderno y, si no deja, el método viejo */
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";(document.querySelector("dialog[open]")||document.body).appendChild(a);a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(_){}a.remove();return ok}}
 let bars=[],imgBlob=null,results=[],shown=new Set();
 /* fondo fijo: proporción y las 4 esquinas de la pantalla de la laptop */
 const AR=16/9,Q=[[.2125,.6418],[.3195,.6364],[.2285,.7787],[.334,.7573]],STK=[.275,.835],STK2=[.43,.85];
@@ -247,13 +230,13 @@ async function shrink(src,w,h){
 }
 async function take(f){
  if(!f)return;
- menu(false);
+ menu(false);if($("dFoto").open)$("dFoto").close();
  const url=URL.createObjectURL(f);
  try{
   if(f.type.startsWith("video/")){
    const v=document.createElement("video");v.src=url;v.muted=true;v.playsInline=true;
    await new Promise((ok,ko)=>{v.onloadeddata=ok;v.onerror=ko});
-   v.currentTime=Math.min(1.5,(v.duration||2)/3);await new Promise(r=>v.onseeked=r);
+   v.currentTime=Math.min(1.5,(v.duration||2)/3);await new Promise(r=>{v.onseeked=r;setTimeout(r,2500)});
    imgBlob=await shrink(v,v.videoWidth,v.videoHeight);
   }else if(f.type.startsWith("image/")){
    const i=new Image();i.src=url;await i.decode();imgBlob=await shrink(i,i.naturalWidth,i.naturalHeight);
@@ -291,7 +274,7 @@ async function showCaps(){
 $("caps").addEventListener("click",async e=>{
  const pl=e.target.closest(".play");if(pl){play(byId(pl.dataset.pl),pl);return}
  const b=e.target.closest(".cap");if(!b)return;
- try{await navigator.clipboard.writeText(results[b.dataset.i].caption);status("Copiada.")}catch(er){status("No pude copiar: seleccioná a mano.")}
+ status(await copy(results[b.dataset.i].caption)?"Copiada.":"No pude copiar: mantené apretado el texto para copiarlo.");
  setTimeout(()=>status("tocá una para copiarla"),1800);
 });
 $("again").onclick=async()=>{if(!imgBlob)return;B.classList.remove("done");B.classList.add("busy");clearCaps();await generate()};
@@ -311,8 +294,25 @@ async function generate(){
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 $("optPienso").onclick=()=>{menu(false);$("dAsk").showModal();$("q").focus()};
 const norm=w=>w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zñ ]/g,"");
-function asn(t){const ws=norm(t).split(/\s+/).filter(Boolean);const v=(ws[ws.length-1]||"").replace(/[^aeiou]/g,"");return v.slice(-2)}
-function rima(t){const ws=norm(t).split(/\s+/).filter(Boolean);const w=ws[ws.length-1]||"";const m=w.match(/[aeiou][^aeiou]*[aeiou]?[^aeiou]*$/);return m?m[0]:w}
+/* rima desde la sílaba acentuada: tilde manda; si no, grave (termina en vocal, n o s) o aguda */
+const strip=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function tail(t){
+ const ws=t.toLowerCase().replace(/[^a-záéíóúüñ\s]/g," ").split(/\s+/).filter(Boolean),w=ws[ws.length-1]||"";
+ const nu=[];const re=/[aeiouáéíóúü]+/g;let m;
+ while((m=re.exec(w))){let g=m[0],st=m.index;
+  /* dos vocales fuertes seguidas = dos sílabas */
+  const parts=g.match(/[aeoáéó][aeoáéó]/)?[g.slice(0,1),g.slice(1)]:[g];
+  for(const p of parts){nu.push({p,at:st,acc:/[áéíóú]/.test(p)});st+=p.length}}
+ if(!nu.length)return{c:strip(w),a:""};
+ let k=nu.findIndex(x=>x.acc);
+ if(k<0)k=/[aeiouns]$/.test(w)&&nu.length>1?nu.length-2:nu.length-1;
+ const g=nu[k].p,acc=g.match(/[áéíóú]/),v=acc?acc[0]:(g.match(/[aeo]/)||[g[g.length-1]])[0];
+ const from=nu[k].at+(acc?g.indexOf(acc[0]):g.indexOf(v));
+ const c=strip(w.slice(from));
+ const vs=c.replace(/[^aeiou]/g,"");
+ return{c,a:vs.length>1?vs[0]+vs[vs.length-1]:vs};
+}
+const rima=t=>tail(t).c,asn=t=>tail(t).a;
 /* palabras que llevan a cada mood */
 const MW={
  amor:"amor amo enamor novia novio quiero beso abrazo linda lindo ella crush pareja cita corazon mi vida",
@@ -341,20 +341,30 @@ let lastScore=null,lastHead="";
 function run(score,head,st){strict=!!st;lastScore=score;lastHead=head;page=0;qres=take10(rank(score));renderQ(head);if(strict)$("qmore").hidden=rank(score).filter(x=>x.k>0).length<=10}
 function ask(){
  const q=$("q").value.trim();if(!q)return;
+ $("q").blur();
  if(!bars.length){$("qhead").textContent="todavía cargando, probá de nuevo";return}
  lastQ=q;
- const rm=q.match(/rim[ea]\w*\s+con\s+(.+)/i);
+ const rm=q.normalize("NFD").replace(/[\u0300-\u036f]/g,"").match(/(?:^|[\s"'¿¡])rim[ea]\S*\s+(?:con|a)\s+(.+)/i);
  if(rm){
   const ns=x=>x.replace(/s$/,""),w=rm[1].trim(),r=ns(rima(w)),a=asn(w),end=t=>t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f…\.,!?\s]+$/gu,"");
   const sc=b=>{const t=end(b.t);return ns(rima(t))===r?5:asn(t)===a?3:0};
   const n5=bars.filter(b=>sc(b)===5).length,n3=bars.filter(b=>sc(b)===3).length;
   const pal=norm(w).trim();
   if(!n5&&!n3){strict=true;qres=[];renderQ("ninguna barra de acá rima con «"+pal+"». probá con otra palabra");return}
-  run(sc,(n5?n5+(n5===1?" rima":" riman")+" con «"+pal+"»":"ninguna rima exacto con «"+pal+"»")+(n3?(n5?" · después ":" · van ")+n3+" que suenan parecido":""),true);return}
- const STOP=" esta este esto estoy tengo tiene para pero como cuando todo toda nada porque donde sobre desde hasta solo bien algo eso esa ese mucho muy hace hacer ";
- const ms=moodsOf(q),ks=norm(q).split(/\s+/).filter(w=>w.length>3&&!STOP.includes(" "+w+" "));
- const has=(t,k)=>norm(t).split(/\s+/).some(w=>w===k||w===k+"s"||w+"s"===k);
- run(b=>ks.filter(k=>has(b.t,k)).length*3+(b.m||[]).filter(m=>ms.includes(m)).length*2,"tocá una y te tiro más de esa onda");
+  run(sc,(n5?n5+(n5===1?" rima":" riman")+" con «"+pal+"»":"ninguna rima exacto con «"+pal+"»")+(n3?(n5?" · después ":n3===1?" · va ":" · van ")+n3+(n3===1?" que suena parecido":" que suenan parecido"):""),true);return}
+ const STOP=" esta este esto estoy tengo tiene para pero como cuando todo toda nada porque donde sobre desde hasta solo bien algo eso esa ese mucho muy hace hacer barra barras zeballos tema cancion letra decia dice era ";
+ const qw=norm(q).split(/\s+/).filter(Boolean),ms=moodsOf(q),ks=qw.filter(w=>w.length>3&&!STOP.includes(" "+w+" "));
+ const same=(a,b)=>a===b||a===b+"s"||a+"s"===b;
+ const has=(t,k)=>norm(t).split(/\s+/).some(w=>same(w,k));
+ /* pedazo de barra: pares de palabras seguidas del pedido que aparecen seguidas en la barra */
+ const pairs=t=>{const w=norm(t).split(/\s+/).filter(Boolean),o=new Set();for(let i=0;i<w.length-1;i++)o.add(w[i]+" "+w[i+1]);return o};
+ const qp=[...pairs(q)];
+ const frag=b=>{const bp=pairs(b.t);return qp.filter(x=>bp.has(x)).length};
+ const score=b=>frag(b)*6+ks.filter(k=>has(b.t,k)).length*3+(b.m||[]).filter(m=>ms.includes(m)).length*2;
+ const best=rank(score)[0],bf=best?frag(best.b):0;
+ const anyHit=bars.some(b=>score(b)>0),look=/como era|esa barra|la barra|la que dice|que dice|decia|como sigue/.test(norm(q));
+ run(score,bf>=2?"¿es esta? "+(best.b.s?"es de «"+best.b.s+"» · ":"")+"abajo van más parecidas":look?"esa no la tengo acá: en la web hay solo 34 barras · van las más parecidas":anyHit?"tocá una y te tiro más de esa onda":"no encontré una justa para eso · van las más escuchadas");
+
 }
 function like(r){
  const ms=r.b.m||[];
@@ -364,29 +374,18 @@ function like(r){
 $("qout").addEventListener("click",async e=>{
  const pl=e.target.closest(".play");if(pl){play(byId(pl.dataset.pl),pl);return}
  const c=e.target.closest(".cp");
- if(c){try{await navigator.clipboard.writeText(qres[c.dataset.q].b.t);c.textContent="✓"}catch(er){c.textContent="?"}return}
+ if(c){c.textContent=await copy(qres[c.dataset.q].b.t)?"✓ copiada":"no pude";return}
  const p=e.target.closest(".pick");if(p)like(qres[p.dataset.p]);
 });
 $("qmore").onclick=()=>{if(!lastScore)return;page++;const l=rank(lastScore);if(page*10>=l.length)page=0;qres=take10(l);renderQ(lastHead)};
 $("qgo").onclick=ask;$("q").onkeydown=e=>{if(e.key==="Enter")ask()};
 
-/* ---------- escuchar la barra: video oficial de YouTube desde el segundo de la barra ---------- */
-/* apagado: YouTube mete publicidad y el reproductor trababa la página */
-const YT_ID={};
-/* antes: {"piel":"-ihPkj0AWKA","asimetría":"WpNQDRHsOGo","atblm":"dbhxpJKTFuA","cuando escribía asimetría":"bEE9kTXr6QM"} */
-const MARCAR=/[?&]marcar\b/.test(location.search);if(MARCAR)B.classList.add("marcar");
-const LSA="z17at";let mine={};try{mine=JSON.parse(localStorage.getItem(LSA)||"{}")}catch(e){}
-const vid=b=>b&&b.s?YT_ID[b.s.toLowerCase()]:null;
-const atOf=b=>b.id in mine?mine[b.id]:b.at;
 /* preview de Spotify (como en Genius): 30 s del tema, sin publicidad, adentro de la página */
 const SP={"piel":"track/4vrN0RUZKFUGRynUoqbv4u","asimetría":"track/6puAw7mUAWM2NcEI9Xbg8k","atblm":"album/7GqXSd7cxRcsfQV6S2cHUM","cuando escribía asimetría":"album/4QCM6aNuH8D1eBm1qp07Jg"};
 const sp=b=>b&&b.s?SP[b.s.toLowerCase()]:null;
 const canPlay=b=>!!sp(b);
 const byId=id=>bars.find(b=>b.id===id);
-let ytApi=null,player=null,cur=null,stopT=0;
-function api(){return ytApi||(ytApi=new Promise((ok,ko)=>{window.onYouTubeIframeAPIReady=()=>ok(window.YT);const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=ko;document.head.appendChild(s)}))}
 
-const SNIP=30;
 function play(b,btn){
  if(!b||!btn)return;
  const host=btn.closest("li,.capw"),open=host.nextElementSibling&&host.nextElementSibling.classList?.contains("spw")?host.nextElementSibling:host.querySelector(".spw");
@@ -398,32 +397,6 @@ function play(b,btn){
  if(host.tagName==="LI")host.after(w);else host.appendChild(w);
  btn.dataset.lbl=btn.textContent;btn.textContent="✕";btn.classList.add("on");
 }
-async function playYT(b){
- if(!b)return;cur=b;const v=vid(b),t=atOf(b)??0;
- $("ytname").textContent="«"+b.s+"» · "+b.t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,"").slice(0,48);
- $("mkst").textContent=atOf(b)!=null?"marcada en "+fmt(atOf(b)):"sin marcar";
- const el=$("yt");if(!el.open)el.showModal();
- clearTimeout(stopT);
- if(player&&player.loadVideoById){player.loadVideoById({videoId:v,startSeconds:t})}
- else{
-  try{const YT=await api();player=new YT.Player("ytp",{videoId:v,playerVars:{start:Math.floor(t),autoplay:1,playsinline:1,rel:0},events:{onReady:e=>e.target.playVideo(),onStateChange:onState}})}
-  catch(e){status("No pude cargar el reproductor.");return}
- }
-}
-function onState(e){if(e.data===1&&!MARCAR){clearTimeout(stopT);const end=(atOf(cur)??0)+SNIP;stopT=setTimeout(function chk(){const now=player.getCurrentTime?player.getCurrentTime():end;if(now>=end-.3)player.pauseVideo();else stopT=setTimeout(chk,(end-now)*1000)},1000)}}
-const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
-$("ytclose").onclick=()=>$("yt").close();
-$("yt").addEventListener("close",()=>{clearTimeout(stopT);try{player&&player.pauseVideo()}catch(e){}});
-$("mkback").onclick=()=>{if(player&&player.getCurrentTime)player.seekTo(Math.max(0,player.getCurrentTime()-3),true)};
-$("mkok").onclick=()=>{if(!cur||!player||!player.getCurrentTime)return;mine[cur.id]=Math.max(0,Math.round(player.getCurrentTime()*10)/10-.5);try{localStorage.setItem(LSA,JSON.stringify(mine))}catch(e){}$("mkst").textContent="✓ guardada en "+fmt(mine[cur.id]);renderMark()};
-function renderMark(){
- const list=bars.filter(b=>vid(b));
- $("mklist").innerHTML=list.map(b=>`<li><span>${esc(b.t)}<br><small>«${esc(b.s)}» · ${atOf(b)!=null?"en "+fmt(atOf(b)):"sin marcar"}</small></span><button class="play" data-pl="${esc(b.id)}">▶</button></li>`).join("");
- $("mkcs").textContent=list.filter(b=>atOf(b)!=null).length+" de "+list.length+" marcadas";
-}
-$("mklist").addEventListener("click",e=>{const pl=e.target.closest(".play");if(pl)play(byId(pl.dataset.pl))});
-$("mkcopy").onclick=async()=>{const out={};for(const b of bars)if(b.id in mine)out[b.id]=mine[b.id];try{await navigator.clipboard.writeText("tiempos z17 "+JSON.stringify(out));$("mkcs").textContent="copiado, pegáselo a Claude"}catch(e){$("mkcs").textContent=JSON.stringify(out)}};
-if(MARCAR){const w=setInterval(()=>{if(bars.length){clearInterval(w);renderMark();$("dMark").showModal()}},300)}
 }
 </script>
 </body>
