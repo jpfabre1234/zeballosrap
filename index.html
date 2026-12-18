@@ -348,7 +348,9 @@ $("qmore").onclick=()=>{if(!lastScore)return;page++;const l=rank(lastScore);if(p
 $("qgo").onclick=ask;$("q").onkeydown=e=>{if(e.key==="Enter")ask()};
 
 /* ---------- escuchar la barra: video oficial de YouTube desde el segundo de la barra ---------- */
-const YT_ID={"piel":"-ihPkj0AWKA","asimetría":"WpNQDRHsOGo","atblm":"dbhxpJKTFuA","cuando escribía asimetría":"bEE9kTXr6QM"};
+/* apagado: YouTube mete publicidad y el reproductor trababa la página */
+const YT_ID={};
+/* antes: {"piel":"-ihPkj0AWKA","asimetría":"WpNQDRHsOGo","atblm":"dbhxpJKTFuA","cuando escribía asimetría":"bEE9kTXr6QM"} */
 const MARCAR=/[?&]marcar\b/.test(location.search);if(MARCAR)B.classList.add("marcar");
 const LSA="z17at";let mine={};try{mine=JSON.parse(localStorage.getItem(LSA)||"{}")}catch(e){}
 const vid=b=>b&&b.s?YT_ID[b.s.toLowerCase()]:null;
@@ -357,7 +359,7 @@ const canPlay=b=>!!vid(b)&&(MARCAR||atOf(b)!=null);
 const byId=id=>bars.find(b=>b.id===id);
 let ytApi=null,player=null,cur=null,stopT=0;
 function api(){return ytApi||(ytApi=new Promise((ok,ko)=>{window.onYouTubeIframeAPIReady=()=>ok(window.YT);const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=ko;document.head.appendChild(s)}))}
-api().catch(()=>{});
+
 const SNIP=30;
 async function play(b){
  if(!b)return;cur=b;const v=vid(b),t=atOf(b)??0;
