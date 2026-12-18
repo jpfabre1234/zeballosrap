@@ -311,6 +311,7 @@ async function generate(){
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 $("optPienso").onclick=()=>{menu(false);$("dAsk").showModal();$("q").focus()};
 const norm=w=>w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zñ ]/g,"");
+function asn(t){const ws=norm(t).split(/\s+/).filter(Boolean);const v=(ws[ws.length-1]||"").replace(/[^aeiou]/g,"");return v.slice(-2)}
 function rima(t){const ws=norm(t).split(/\s+/).filter(Boolean);const w=ws[ws.length-1]||"";const m=w.match(/[aeiou][^aeiou]*[aeiou]?[^aeiou]*$/);return m?m[0]:w}
 /* palabras que llevan a cada mood */
 const MW={
@@ -334,15 +335,22 @@ function renderQ(head){
 function rank(score){
  return bars.map(b=>({b,k:score(b)})).sort((a,c)=>(c.k-a.k)||((seen.has(a.b.id)?1:0)-(seen.has(c.b.id)?1:0))||((c.b.v||0)-(a.b.v||0)));
 }
-function take10(list){const out=list.slice(page*10,page*10+10);if(out.length<10)out.push(...list.slice(0,10-out.length));out.forEach(x=>seen.add(x.b.id));return out}
+let strict=false;
+function take10(list){if(strict)list=list.filter(x=>x.k>0);const out=list.slice(page*10,page*10+10);if(out.length<10&&!strict)out.push(...list.slice(0,10-out.length));out.forEach(x=>seen.add(x.b.id));return out}
 let lastScore=null,lastHead="";
-function run(score,head){lastScore=score;lastHead=head;page=0;qres=take10(rank(score));renderQ(head)}
+function run(score,head,st){strict=!!st;lastScore=score;lastHead=head;page=0;qres=take10(rank(score));renderQ(head);if(strict)$("qmore").hidden=rank(score).filter(x=>x.k>0).length<=10}
 function ask(){
  const q=$("q").value.trim();if(!q)return;
  if(!bars.length){$("qhead").textContent="todavía cargando, probá de nuevo";return}
  lastQ=q;
  const rm=q.match(/rim[ea]\w*\s+con\s+(.+)/i);
- if(rm){const r=rima(rm[1]);run(b=>rima(b.t.replace(/[…\.]+$/,""))===r?5:0,"las que terminan en -"+r+" primero");return}
+ if(rm){
+  const ns=x=>x.replace(/s$/,""),w=rm[1].trim(),r=ns(rima(w)),a=asn(w),end=t=>t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f…\.,!?\s]+$/gu,"");
+  const sc=b=>{const t=end(b.t);return ns(rima(t))===r?5:asn(t)===a?3:0};
+  const n5=bars.filter(b=>sc(b)===5).length,n3=bars.filter(b=>sc(b)===3).length;
+  const pal=norm(w).trim();
+  if(!n5&&!n3){strict=true;qres=[];renderQ("ninguna barra de acá rima con «"+pal+"». probá con otra palabra");return}
+  run(sc,(n5?n5+(n5===1?" rima":" riman")+" con «"+pal+"»":"ninguna rima exacto con «"+pal+"»")+(n3?(n5?" · después ":" · van ")+n3+" que suenan parecido":""),true);return}
  const STOP=" esta este esto estoy tengo tiene para pero como cuando todo toda nada porque donde sobre desde hasta solo bien algo eso esa ese mucho muy hace hacer ";
  const ms=moodsOf(q),ks=norm(q).split(/\s+/).filter(w=>w.length>3&&!STOP.includes(" "+w+" "));
  const has=(t,k)=>norm(t).split(/\s+/).some(w=>w===k||w===k+"s"||w+"s"===k);
