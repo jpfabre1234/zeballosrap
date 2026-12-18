@@ -49,7 +49,25 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 "I
 @keyframes pop{from{opacity:0;scale:.7}}
 #caps{position:fixed;right:clamp(16px,4vw,56px);top:50%;transform:translateY(-50%);width:min(520px,calc(100vw - 32px));display:grid;gap:18px;pointer-events:none;z-index:4}
 .cap{pointer-events:auto;cursor:pointer;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;background:none;border:0;color:#fff;text-align:left;padding:0;font:800 clamp(20px,2.6vw,30px)/1.15 "Inter Tight";text-shadow:0 2px 14px rgba(0,0,0,.7);white-space:pre-line}
-.cap.in{opacity:1;transform:none}
+.capw{display:grid;gap:4px;justify-items:start}
+.capw.in .cap{opacity:1;transform:none}
+.play{pointer-events:auto;background:#ffd400;color:#000;border:0;border-radius:999px;min-height:36px;padding:0 14px;font:600 13px "JetBrains Mono",monospace;cursor:pointer;transition:opacity .5s}
+.capw .play{opacity:0}
+.capw.in .play{opacity:1}
+#qout .play{opacity:1;min-height:36px;flex:none}
+#yt::backdrop{background:rgba(0,0,0,.25)}
+#yt{position:fixed;inset:auto 16px calc(16px + env(safe-area-inset-bottom)) auto;margin:0;width:min(360px,calc(100vw - 32px));max-height:none;padding:0;background:#0a0a0a;border:1px solid #333;color:#fff;overflow:hidden}
+#yt .bar{display:flex;align-items:center;gap:6px;padding:0 0 0 10px;font:12px/1.3 "JetBrains Mono",monospace}
+#yt .bar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+#ytbox{aspect-ratio:16/9;width:100%;background:#000}
+#ytbox iframe{width:100%;height:100%;display:block;border:0}
+#mk{display:none;gap:4px;flex-wrap:wrap;padding:6px 8px;border-top:1px solid #222}
+.marcar #mk{display:flex}
+#mk .btn{min-height:40px;padding:0 12px;font-size:13px}
+#dMark ul{list-style:none;margin:6px 0 0;padding:0;overflow:auto}
+#dMark li{display:flex;gap:8px;align-items:center;border-top:1px solid #222;padding:6px 0}
+#dMark li span{flex:1}
+#dMark li small{color:var(--dim);font:12px "JetBrains Mono",monospace}
 .cap:hover,.cap:focus-visible{color:var(--acc);outline:none}
 .cap small{display:block;margin-top:6px;font:400 13px/1.4 "JetBrains Mono",monospace;color:var(--dim);text-shadow:none}
 .tb{background:none;border:0;color:#fff;cursor:pointer;min-height:44px;padding:0 10px;text-shadow:0 1px 6px #000;font:inherit}
@@ -119,6 +137,18 @@ dialog[open]{display:flex;flex-direction:column}
  <button class="tb" id="again">otra tanda</button>
 </div>
 <input id="file" type="file" accept="image/*,video/*" hidden>
+<dialog id="yt" aria-label="Reproductor">
+ <div class="bar"><span id="ytname"></span><button class="tb" id="ytclose">cerrar</button></div>
+ <div id="ytbox"><div id="ytp"></div></div>
+ <div id="mk" class="mono"><button class="btn" id="mkback">−3 s</button><button class="btn" id="mkok" style="background:#ffd400">es acá ✓</button><span id="mkst" style="align-self:center;color:var(--dim)"></span></div>
+</dialog>
+<dialog id="dMark">
+ <button class="tb close mono" data-close>cerrar</button>
+ <h2>Marcar dónde suena</h2>
+ <p>Tocá ▶, cuando arranque la barra tocá <b>es acá</b> en el reproductor. Al final tocá <b>copiar tiempos</b> y pasáselos a Claude.</p>
+ <div class="row" style="margin-top:0"><button class="btn" id="mkcopy">copiar tiempos</button><span id="mkcs" class="mono" style="color:var(--dim)"></span></div>
+ <ul id="mklist"></ul>
+</dialog>
 
 <dialog id="dAsk">
  <button class="tb close mono" data-close>cerrar</button>
@@ -238,10 +268,11 @@ addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])][0];if(f)t
 /* ---------- captions ---------- */
 function clearCaps(){$("caps").innerHTML="";results=[]}
 async function showCaps(){
- $("caps").innerHTML=results.map((r,i)=>`<button class="cap" data-i="${i}">${esc(r.caption)}<small>${esc(r.why||"")}</small></button>`).join("");
+ $("caps").innerHTML=results.map((r,i)=>`<div class="capw"><button class="cap" data-i="${i}">${esc(r.caption)}<small>${esc(r.b&&r.b.s?"«"+r.b.s+"»":"")}</small></button>${canPlay(r.b)?`<button class="play" data-pl="${esc(r.b.id)}">▶ escuchá la barra</button>`:""}</div>`).join("");
  for(const el of $("caps").children){await sleep(140);el.classList.add("in")}
 }
 $("caps").addEventListener("click",async e=>{
+ const pl=e.target.closest(".play");if(pl){play(byId(pl.dataset.pl));return}
  const b=e.target.closest(".cap");if(!b)return;
  try{await navigator.clipboard.writeText(results[b.dataset.i].caption);status("Copiada.")}catch(er){status("No pude copiar: seleccioná a mano.")}
  setTimeout(()=>status("tocá una para copiarla"),1800);
@@ -254,7 +285,7 @@ async function generate(){
  await sleep(1400);
  const pool=bars.filter(b=>!shown.has(b.id)),pick=[...(pool.length>=5?pool:bars)].sort(()=>Math.random()-.5).slice(0,5);
  pick.forEach(b=>shown.add(b.id));
- results=pick.map(b=>({caption:b.t,why:""}));
+ results=pick.map(b=>({caption:b.t,why:"",b}));
  status("tocá una para copiarla");
  B.classList.remove("busy");B.classList.add("done");await showCaps();
 }
@@ -281,7 +312,7 @@ let qres=[],seen=new Set(),lastQ="",page=0;
 const pretty=m=>m.join(" · ");
 function renderQ(head){
  $("qhead").textContent=head||"";
- $("qout").innerHTML=qres.map((r,i)=>`<li><button class="pick" data-p="${i}"><span>${esc(r.b.t)}</span><small>${esc((r.b.s?"«"+r.b.s+"» · ":"")+pretty(r.b.m||[]))}</small></button><button class="cp mono" data-q="${i}" aria-label="copiar">copiar</button></li>`).join("");
+ $("qout").innerHTML=qres.map((r,i)=>`<li><button class="pick" data-p="${i}"><span>${esc(r.b.t)}</span><small>${esc((r.b.s?"«"+r.b.s+"» · ":"")+pretty(r.b.m||[]))}</small></button>${canPlay(r.b)?`<button class="play" data-pl="${esc(r.b.id)}" aria-label="escuchar">▶</button>`:""}<button class="cp mono" data-q="${i}" aria-label="copiar">copiar</button></li>`).join("");
  $("qout").scrollTop=0;
  $("qmore").hidden=!qres.length;
 }
@@ -308,12 +339,52 @@ function like(r){
  run(b=>b.id===r.b.id?-9:(b.m||[]).filter(m=>ms.includes(m)).length*2+(r.b.s&&b.s===r.b.s?3:0),"más como «"+[...r.b.t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,"").replace(/[…\.]+$/,"").trim()].slice(0,40).join("")+"…»");
 }
 $("qout").addEventListener("click",async e=>{
+ const pl=e.target.closest(".play");if(pl){play(byId(pl.dataset.pl));return}
  const c=e.target.closest(".cp");
  if(c){try{await navigator.clipboard.writeText(qres[c.dataset.q].b.t);c.textContent="✓"}catch(er){c.textContent="?"}return}
  const p=e.target.closest(".pick");if(p)like(qres[p.dataset.p]);
 });
 $("qmore").onclick=()=>{if(!lastScore)return;page++;const l=rank(lastScore);if(page*10>=l.length)page=0;qres=take10(l);renderQ(lastHead)};
 $("qgo").onclick=ask;$("q").onkeydown=e=>{if(e.key==="Enter")ask()};
+
+/* ---------- escuchar la barra: video oficial de YouTube desde el segundo de la barra ---------- */
+const YT_ID={"piel":"-ihPkj0AWKA","control r":"jPVRTe3kRFA","asimetría":"WpNQDRHsOGo","atblm":"dbhxpJKTFuA","cuando escribía asimetría":"bEE9kTXr6QM"};
+const MARCAR=/[?&]marcar\b/.test(location.search);if(MARCAR)B.classList.add("marcar");
+const LSA="z17at";let mine={};try{mine=JSON.parse(localStorage.getItem(LSA)||"{}")}catch(e){}
+const vid=b=>b&&b.s?YT_ID[b.s.toLowerCase()]:null;
+const atOf=b=>b.id in mine?mine[b.id]:b.at;
+const canPlay=b=>!!vid(b)&&(MARCAR||atOf(b)!=null);
+const byId=id=>bars.find(b=>b.id===id);
+let ytApi=null,player=null,cur=null,stopT=0;
+function api(){return ytApi||(ytApi=new Promise((ok,ko)=>{window.onYouTubeIframeAPIReady=()=>ok(window.YT);const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=ko;document.head.appendChild(s)}))}
+api().catch(()=>{});
+const SNIP=20;
+async function play(b){
+ if(!b)return;cur=b;const v=vid(b),t=atOf(b)??0;
+ $("ytname").textContent="«"+b.s+"» · "+b.t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,"").slice(0,48);
+ $("mkst").textContent=atOf(b)!=null?"marcada en "+fmt(atOf(b)):"sin marcar";
+ const el=$("yt");if(!el.open)el.showModal();
+ clearTimeout(stopT);
+ if(player&&player.loadVideoById){player.loadVideoById({videoId:v,startSeconds:t})}
+ else{
+  try{const YT=await api();player=new YT.Player("ytp",{videoId:v,playerVars:{start:Math.floor(t),autoplay:1,playsinline:1,rel:0},events:{onReady:e=>e.target.playVideo(),onStateChange:onState}})}
+  catch(e){status("No pude cargar el reproductor.");return}
+ }
+}
+function onState(e){if(e.data===1&&!MARCAR){clearTimeout(stopT);const end=(atOf(cur)??0)+SNIP;stopT=setTimeout(function chk(){const now=player.getCurrentTime?player.getCurrentTime():end;if(now>=end-.3)player.pauseVideo();else stopT=setTimeout(chk,(end-now)*1000)},1000)}}
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+$("ytclose").onclick=()=>$("yt").close();
+$("yt").addEventListener("close",()=>{clearTimeout(stopT);try{player&&player.pauseVideo()}catch(e){}});
+$("mkback").onclick=()=>{if(player&&player.getCurrentTime)player.seekTo(Math.max(0,player.getCurrentTime()-3),true)};
+$("mkok").onclick=()=>{if(!cur||!player||!player.getCurrentTime)return;mine[cur.id]=Math.max(0,Math.round(player.getCurrentTime()*10)/10-.5);try{localStorage.setItem(LSA,JSON.stringify(mine))}catch(e){}$("mkst").textContent="✓ guardada en "+fmt(mine[cur.id]);renderMark()};
+function renderMark(){
+ const list=bars.filter(b=>vid(b));
+ $("mklist").innerHTML=list.map(b=>`<li><span>${esc(b.t)}<br><small>«${esc(b.s)}» · ${atOf(b)!=null?"en "+fmt(atOf(b)):"sin marcar"}</small></span><button class="play" data-pl="${esc(b.id)}">▶</button></li>`).join("");
+ $("mkcs").textContent=list.filter(b=>atOf(b)!=null).length+" de "+list.length+" marcadas";
+}
+$("mklist").addEventListener("click",e=>{const pl=e.target.closest(".play");if(pl)play(byId(pl.dataset.pl))});
+$("mkcopy").onclick=async()=>{const out={};for(const b of bars)if(b.id in mine)out[b.id]=mine[b.id];try{await navigator.clipboard.writeText("tiempos z17 "+JSON.stringify(out));$("mkcs").textContent="copiado, pegáselo a Claude"}catch(e){$("mkcs").textContent=JSON.stringify(out)}};
+if(MARCAR){const w=setInterval(()=>{if(bars.length){clearInterval(w);renderMark();$("dMark").showModal()}},300)}
 }
 </script>
 </body>
