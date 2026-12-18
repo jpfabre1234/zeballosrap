@@ -5,7 +5,7 @@
 "v": 529000,
 "m": [
 "amor",
-"superación"
+"futuro"
 ],
 "s": "Piel",
 "at": 40
@@ -15,7 +15,8 @@
 "t": "Dos opciones pa ser feliz para siempre…",
 "v": 486000,
 "m": [
-"amor"
+"amor",
+"futuro"
 ]
 },
 {
@@ -40,8 +41,7 @@
 "t": "Escribía peor cuando no nos conociamos❤️‍🩹",
 "v": 69000,
 "m": [
-"amor",
-"escritura"
+"amor"
 ]
 },
 {
@@ -49,7 +49,7 @@
 "t": "Ma no te equivoques, amo esto…",
 "v": 48000,
 "m": [
-"escritura"
+"ego"
 ]
 },
 {
@@ -75,7 +75,7 @@
 "t": "Andando en metro pensando en el mercho…",
 "v": 33000,
 "m": [
-"ego"
+"futuro"
 ]
 },
 {
@@ -83,8 +83,8 @@
 "t": "Siempre que quiero dormir escribo, saco tiempo pa mi abuela no pa resentidos…",
 "v": 33000,
 "m": [
-"escritura",
-"calle"
+"familia",
+"bajón"
 ],
 "s": "Asimetría",
 "at": 112
@@ -110,8 +110,8 @@
 "t": "Qué ganas de dormirme en un abrazo ⛓️‍💥❤️‍🩹",
 "v": 14000,
 "m": [
-"bajón",
-"amor"
+"amor",
+"bajón"
 ],
 "s": "ATBLM",
 "at": 26
@@ -129,7 +129,7 @@
 "t": "Cuando escribía asimetria no sabia que estoy me iba a pasar…",
 "v": 13000,
 "m": [
-"superación"
+"futuro"
 ],
 "s": "Cuando escribía asimetría"
 },
@@ -138,7 +138,7 @@
 "t": "Las liendres burlandose de los piojos…",
 "v": 12000,
 "m": [
-"crítica"
+"ego"
 ]
 },
 {
@@ -146,7 +146,7 @@
 "t": "Toy viendola callado mientras el champagne descorcha😈",
 "v": 11000,
 "m": [
-"joda"
+"ego"
 ]
 },
 {
@@ -154,7 +154,7 @@
 "t": "Si te dicen que pares vos metele derecho…",
 "v": 10000,
 "m": [
-"superación"
+"futuro"
 ]
 },
 {
@@ -162,7 +162,7 @@
 "t": "Tengo temas pa llorar y temas pa ir de joda…",
 "v": 10000,
 "m": [
-"joda"
+"ego"
 ]
 },
 {
@@ -178,7 +178,7 @@
 "t": "Si mañana me la mando mis ñeris caen con palas 🫂",
 "v": 9123,
 "m": [
-"calle"
+"amigos"
 ]
 },
 {
@@ -186,7 +186,8 @@
 "t": "Hasta el agua estancada cayó del cielo, si te sirve de consuelo…",
 "v": 8949,
 "m": [
-"superación"
+"futuro",
+"bajón"
 ]
 },
 {
@@ -194,7 +195,7 @@
 "t": "El Mili me cree el mejor yo creo que el mejor es el…",
 "v": 8460,
 "m": [
-"calle"
+"amigos"
 ],
 "s": "Asimetría",
 "at": 98
@@ -212,8 +213,8 @@
 "t": "Cuando escribía asimetría no sabía que con Duki un feat iba a sacar",
 "v": 8242,
 "m": [
-"superación",
-"ego"
+"ego",
+"futuro"
 ],
 "s": "Cuando escribía asimetría"
 },
@@ -222,7 +223,7 @@
 "t": "Se los digo yo y vos tambien compa deciles…",
 "v": 7497,
 "m": [
-"calle"
+"amigos"
 ]
 },
 {
@@ -230,7 +231,7 @@
 "t": "Tengo una carpeta, repleta, de letras incompletas…",
 "v": 5806,
 "m": [
-"escritura"
+"bajón"
 ]
 },
 {
@@ -248,7 +249,7 @@
 "t": "Pa la hinchada que espera que yo sea un ganador…",
 "v": 5362,
 "m": [
-"superación"
+"futuro"
 ]
 },
 {
@@ -288,6 +289,7 @@
 "t": "Espero que el pibe de condena esté bien, pero andaba en los mensajes pendientes recién…",
 "v": 4588,
 "m": [
+"amigos",
 "bajón"
 ]
 }

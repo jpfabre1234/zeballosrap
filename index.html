@@ -55,6 +55,12 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 "I
 .capw .play{opacity:0}
 .capw.in .play{opacity:1}
 #qout .play{opacity:1;min-height:36px;flex:none}
+#dFoto{width:min(440px,94vw)}
+#drop{display:grid;place-items:center;text-align:center;aspect-ratio:1;width:100%;margin-top:6px;border:3px dashed #555;color:var(--dim);cursor:pointer;padding:20px;font:600 18px/1.3 "Inter Tight";transition:border-color .2s,background .2s}
+#drop b{display:block;font-size:44px;line-height:1;margin-bottom:10px;color:#fff}
+#drop:hover,#drop:focus-visible,#drop.on{border-color:var(--acc);background:rgba(255,212,0,.08);color:#fff;outline:none}
+.spw{list-style:none;width:100%;padding:4px 0 8px;pointer-events:auto}
+.spw iframe{display:block;border-radius:12px;border:0}
 #yt::backdrop{background:rgba(0,0,0,.25)}
 #yt{position:fixed;inset:auto 16px calc(16px + env(safe-area-inset-bottom)) auto;margin:0;width:min(360px,calc(100vw - 32px));max-height:none;padding:0;background:#0a0a0a;border:1px solid #333;color:#fff;overflow:hidden}
 #yt .bar{display:flex;align-items:center;gap:6px;padding:0 0 0 10px;font:12px/1.3 "JetBrains Mono",monospace}
@@ -150,6 +156,11 @@ dialog[open]{display:flex;flex-direction:column}
  <ul id="mklist"></ul>
 </dialog>
 
+<dialog id="dFoto">
+ <button class="tb close mono" data-close>cerrar</button>
+ <h2>Tu foto</h2>
+ <div id="drop" role="button" tabindex="0" aria-label="Soltá o elegí tu foto"><div><b>＋</b>Soltá tu foto acá<br><span class="mono" style="font-size:13px;font-weight:400">o tocá para elegirla</span></div></div>
+</dialog>
 <dialog id="dAsk">
  <button class="tb close mono" data-close>cerrar</button>
  <h2>¿Qué estás pensando?</h2>
@@ -258,8 +269,14 @@ $("table").onclick=e=>{e.stopPropagation();B.classList.add("used");menu(!B.class
 $("table").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("table").click()}};
 addEventListener("click",e=>{if(!e.target.closest("#menu"))menu(false)});
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
-$("optFoto").onclick=()=>{menu(false);$("file").click()};
-$("file").onchange=e=>{take(e.target.files[0]);e.target.value=""};
+$("optFoto").onclick=()=>{menu(false);$("dFoto").showModal();$("drop").focus()};
+const dz=$("drop");
+dz.onclick=()=>$("file").click();
+dz.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}};
+dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("on")});
+dz.addEventListener("dragleave",()=>dz.classList.remove("on"));
+dz.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();dz.classList.remove("on");const f=e.dataTransfer.files[0];if(f){$("dFoto").close();take(f)}});
+$("file").onchange=e=>{const f=e.target.files[0];if(f){$("dFoto").close();take(f)}e.target.value=""};
 addEventListener("dragover",e=>{e.preventDefault();B.classList.add("over")});
 addEventListener("dragleave",e=>{if(!e.relatedTarget)B.classList.remove("over")});
 addEventListener("drop",e=>{e.preventDefault();B.classList.remove("over");take(e.dataTransfer.files[0])});
@@ -268,11 +285,11 @@ addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])][0];if(f)t
 /* ---------- captions ---------- */
 function clearCaps(){$("caps").innerHTML="";results=[]}
 async function showCaps(){
- $("caps").innerHTML=results.map((r,i)=>`<div class="capw"><button class="cap" data-i="${i}">${esc(r.caption)}<small>${esc(r.b&&r.b.s?"«"+r.b.s+"»":"")}</small></button>${canPlay(r.b)?`<button class="play" data-pl="${esc(r.b.id)}">▶ escuchá la barra</button>`:""}</div>`).join("");
+ $("caps").innerHTML=results.map((r,i)=>`<div class="capw"><button class="cap" data-i="${i}">${esc(r.caption)}<small>${esc(r.b&&r.b.s?"«"+r.b.s+"»":"")}</small></button>${canPlay(r.b)?`<button class="play" data-pl="${esc(r.b.id)}">▶ escuchá el tema</button>`:""}</div>`).join("");
  for(const el of $("caps").children){await sleep(140);el.classList.add("in")}
 }
 $("caps").addEventListener("click",async e=>{
- const pl=e.target.closest(".play");if(pl){play(byId(pl.dataset.pl));return}
+ const pl=e.target.closest(".play");if(pl){play(byId(pl.dataset.pl),pl);return}
  const b=e.target.closest(".cap");if(!b)return;
  try{await navigator.clipboard.writeText(results[b.dataset.i].caption);status("Copiada.")}catch(er){status("No pude copiar: seleccioná a mano.")}
  setTimeout(()=>status("tocá una para copiarla"),1800);
@@ -297,22 +314,20 @@ const norm=w=>w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[
 function rima(t){const ws=norm(t).split(/\s+/).filter(Boolean);const w=ws[ws.length-1]||"";const m=w.match(/[aeiou][^aeiou]*[aeiou]?[^aeiou]*$/);return m?m[0]:w}
 /* palabras que llevan a cada mood */
 const MW={
- amor:"amor amo enamor novia novio quiero beso abrazo extrano linda lindo ella crush pareja cita corazon mi vida",
- desamor:"ex corte cortamos terminamos dejo deje visto ghost adios basta mintio miente cuerno engano no me habla se fue olvidar otra otro traicion",
+ amor:"amor amo enamor novia novio quiero beso abrazo linda lindo ella crush pareja cita corazon mi vida",
+ desamor:"ex corte cortamos terminamos dejo deje visto ghost adios basta mintio miente cuerno engano no me habla se fue olvidar otra otro traicion extrano",
+ familia:"mama mami papa viejo vieja abuela abuelo hermano hermana familia casa hijo hija",
+ amigos:"amigos amigo pibes ñeris barrio junta banda aguante compa hermanos",
  "bajón":"triste bajon mal solo sola cansado harto llorar ansiedad dormir depre vacio nadie perdido no puedo",
- ego:"nuevo tema salio propio fuego mejor rompe temazo crack flow gane corona rey arriba exito estreno lanzamiento numero uno",
- escritura:"escribir escribo letra letras rap cancion cuaderno rimar rima componer musica tema disco",
- "superación":"arranco cero metele seguir sueno sueño lograr ganar esfuerzo objetivo adelante aflojar volver levantar puedo meta",
- calle:"amigos amigo pibes ñeris barrio junta hermano hermanos banda calle familia aguante",
- joda:"joda fiesta previa boliche birra champagne finde salir noche party bailar tomar",
- "crítica":"envidia haters chusma giles falsos critican hablan careta ortiva mienten"
+ ego:"nuevo tema salio propio fuego mejor rompe temazo crack flow gane corona rey arriba exito estreno lanzamiento numero uno envidia haters joda fiesta",
+ futuro:"arranco cero metele seguir sueno sueño lograr ganar esfuerzo objetivo adelante aflojar volver levantar puedo meta futuro mañana manana"
 };
 const moodsOf=q=>{const n=" "+norm(q)+" ";return Object.keys(MW).filter(m=>MW[m].split(" ").some(w=>w.length>2&&n.includes(w)))};
 let qres=[],seen=new Set(),lastQ="",page=0;
 const pretty=m=>m.join(" · ");
 function renderQ(head){
  $("qhead").textContent=head||"";
- $("qout").innerHTML=qres.map((r,i)=>`<li><button class="pick" data-p="${i}"><span>${esc(r.b.t)}</span><small>${esc((r.b.s?"«"+r.b.s+"» · ":"")+pretty(r.b.m||[]))}</small></button>${canPlay(r.b)?`<button class="play" data-pl="${esc(r.b.id)}" aria-label="escuchar">▶</button>`:""}<button class="cp mono" data-q="${i}" aria-label="copiar">copiar</button></li>`).join("");
+ $("qout").innerHTML=qres.map((r,i)=>`<li><button class="pick" data-p="${i}"><span>${esc(r.b.t)}</span>${r.b.s?`<small>${esc("«"+r.b.s+"»")}</small>`:""}</button>${canPlay(r.b)?`<button class="play" data-pl="${esc(r.b.id)}" aria-label="escuchar">▶</button>`:""}<button class="cp mono" data-q="${i}" aria-label="copiar">copiar</button></li>`).join("");
  $("qout").scrollTop=0;
  $("qmore").hidden=!qres.length;
 }
@@ -331,7 +346,7 @@ function ask(){
  const STOP=" esta este esto estoy tengo tiene para pero como cuando todo toda nada porque donde sobre desde hasta solo bien algo eso esa ese mucho muy hace hacer ";
  const ms=moodsOf(q),ks=norm(q).split(/\s+/).filter(w=>w.length>3&&!STOP.includes(" "+w+" "));
  const has=(t,k)=>norm(t).split(/\s+/).some(w=>w===k||w===k+"s"||w+"s"===k);
- run(b=>ks.filter(k=>has(b.t,k)).length*3+(b.m||[]).filter(m=>ms.includes(m)).length*2,ms.length?"van por "+pretty(ms)+" · tocá una y te tiro más de esa onda":"tocá una y te tiro más de esa onda");
+ run(b=>ks.filter(k=>has(b.t,k)).length*3+(b.m||[]).filter(m=>ms.includes(m)).length*2,"tocá una y te tiro más de esa onda");
 }
 function like(r){
  const ms=r.b.m||[];
@@ -339,7 +354,7 @@ function like(r){
  run(b=>b.id===r.b.id?-9:(b.m||[]).filter(m=>ms.includes(m)).length*2+(r.b.s&&b.s===r.b.s?3:0),"más como «"+[...r.b.t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,"").replace(/[…\.]+$/,"").trim()].slice(0,40).join("")+"…»");
 }
 $("qout").addEventListener("click",async e=>{
- const pl=e.target.closest(".play");if(pl){play(byId(pl.dataset.pl));return}
+ const pl=e.target.closest(".play");if(pl){play(byId(pl.dataset.pl),pl);return}
  const c=e.target.closest(".cp");
  if(c){try{await navigator.clipboard.writeText(qres[c.dataset.q].b.t);c.textContent="✓"}catch(er){c.textContent="?"}return}
  const p=e.target.closest(".pick");if(p)like(qres[p.dataset.p]);
@@ -355,13 +370,27 @@ const MARCAR=/[?&]marcar\b/.test(location.search);if(MARCAR)B.classList.add("mar
 const LSA="z17at";let mine={};try{mine=JSON.parse(localStorage.getItem(LSA)||"{}")}catch(e){}
 const vid=b=>b&&b.s?YT_ID[b.s.toLowerCase()]:null;
 const atOf=b=>b.id in mine?mine[b.id]:b.at;
-const canPlay=b=>!!vid(b)&&(MARCAR||atOf(b)!=null);
+/* preview de Spotify (como en Genius): 30 s del tema, sin publicidad, adentro de la página */
+const SP={"piel":"track/4vrN0RUZKFUGRynUoqbv4u","asimetría":"track/6puAw7mUAWM2NcEI9Xbg8k","atblm":"album/7GqXSd7cxRcsfQV6S2cHUM","cuando escribía asimetría":"album/4QCM6aNuH8D1eBm1qp07Jg"};
+const sp=b=>b&&b.s?SP[b.s.toLowerCase()]:null;
+const canPlay=b=>!!sp(b);
 const byId=id=>bars.find(b=>b.id===id);
 let ytApi=null,player=null,cur=null,stopT=0;
 function api(){return ytApi||(ytApi=new Promise((ok,ko)=>{window.onYouTubeIframeAPIReady=()=>ok(window.YT);const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=ko;document.head.appendChild(s)}))}
 
 const SNIP=30;
-async function play(b){
+function play(b,btn){
+ if(!b||!btn)return;
+ const host=btn.closest("li,.capw"),open=host.nextElementSibling&&host.nextElementSibling.classList?.contains("spw")?host.nextElementSibling:host.querySelector(".spw");
+ document.querySelectorAll(".spw").forEach(x=>x.remove());
+ document.querySelectorAll(".play.on").forEach(x=>{x.classList.remove("on");x.textContent=x.dataset.lbl});
+ if(open)return;
+ const w=document.createElement(host.tagName==="LI"?"li":"div");w.className="spw";
+ w.innerHTML=`<iframe title="«${esc(b.s)}» en Spotify" src="https://open.spotify.com/embed/${sp(b)}?utm_source=generator&theme=0" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media" loading="lazy"></iframe>`;
+ if(host.tagName==="LI")host.after(w);else host.appendChild(w);
+ btn.dataset.lbl=btn.textContent;btn.textContent="✕";btn.classList.add("on");
+}
+async function playYT(b){
  if(!b)return;cur=b;const v=vid(b),t=atOf(b)??0;
  $("ytname").textContent="«"+b.s+"» · "+b.t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,"").slice(0,48);
  $("mkst").textContent=atOf(b)!=null?"marcada en "+fmt(atOf(b)):"sin marcar";
