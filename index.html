@@ -69,11 +69,17 @@ input:focus{outline:2px solid var(--acc)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .btn{min-height:44px;padding:0 16px;border:0;background:#fff;color:#000;font:600 15px "Inter Tight";cursor:pointer}
 .close{position:absolute;right:10px;top:8px}
-#qout{list-style:none;margin:12px 0 0;padding:0;max-height:44vh;overflow:auto}
-#qout li{display:flex;gap:8px;align-items:center;border-top:1px solid #222;padding:6px 0}
-#qout li span{flex:1}
-#qout li small{color:var(--dim)}
-#qout li button{min-width:44px;min-height:44px;background:none;border:0;color:#fff;cursor:pointer}
+dialog[open]{display:flex;flex-direction:column}
+#qout{list-style:none;margin:4px 0 0;padding:0;overflow:auto;flex:1 1 auto;min-height:120px}
+#qout li{display:flex;gap:4px;align-items:center;border-top:1px solid #222}
+#qout .pick{flex:1;text-align:left;background:none;border:0;color:#fff;cursor:pointer;padding:10px 0;font:600 17px/1.3 "Inter Tight"}
+#qout .pick:hover span,#qout .pick:focus-visible span{color:var(--acc)}
+#qout .pick:focus-visible{outline:none}
+#qout .pick small{display:block;margin-top:3px;font:400 12px/1.3 "JetBrains Mono",monospace;color:var(--dim)}
+#qout .cp{min-width:64px;min-height:44px;background:none;border:0;color:#fff;cursor:pointer}
+#qout .cp:hover{color:var(--acc)}
+#qhead{color:var(--acc)!important}
+#qmore{align-self:flex-start;margin-top:6px}
 /* celular: los captions abajo, sobre un degradé, para no tapar la compu */
 @media (max-width:760px){
  #shade{background:linear-gradient(180deg,rgba(0,0,0,0) 25%,rgba(0,0,0,.88) 60%)}
@@ -119,8 +125,9 @@ input:focus{outline:2px solid var(--acc)}
  <h2>¿Qué estás pensando?</h2>
  <p>Contá qué te pasa o qué querés decir. Seguro hay una barra de Zeballos para eso.</p>
  <div class="row"><input id="q" type="text" style="flex:1 1 220px" placeholder="arranco de cero · algo que rime con corazón"><button class="btn" id="qgo">Buscar</button></div>
- <p id="qstat" class="mono" style="margin-top:8px"></p>
+ <p id="qhead" class="mono" style="margin-top:10px"></p>
  <ul id="qout"></ul>
+ <button class="tb mono" id="qmore" hidden>otras 10 →</button>
 </dialog>
 
 <script>
@@ -255,24 +262,57 @@ async function generate(){
 /* ---------- ¿qué estás pensando? ---------- */
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 $("optPienso").onclick=()=>{menu(false);$("dAsk").showModal();$("q").focus()};
-const norm=w=>w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zñ]/g,"");
-function rima(t){const ws=t.split(/\s+/).map(norm).filter(Boolean);const w=ws[ws.length-1]||"";const m=w.match(/[aeiou][^aeiou]*[aeiou]?[^aeiou]*$/);return m?m[0]:w}
-let qres=[];
-function renderQ(){$("qout").innerHTML=qres.map((r,i)=>`<li><span>${esc(r.caption)}<br><small>${esc(r.why||"")}</small></span><button class="mono" data-q="${i}">copiar</button></li>`).join("")}
-$("qout").addEventListener("click",async e=>{const i=e.target.dataset?.q;if(i===undefined)return;try{await navigator.clipboard.writeText(qres[i].caption);e.target.textContent="✓"}catch(er){e.target.textContent="?"}});
-function localQ(q){
- const m=q.match(/rim[ea]\w*\s+con\s+(.+)/i);
- if(m){const r=rima(m[1]);return bars.filter(b=>rima(b.t.replace(/[…\.]+$/,""))===r).slice(0,8).map(b=>({caption:b.t,why:"termina en -"+r}))}
- const ks=q.split(/\s+/).map(norm).filter(w=>w.length>3);
- return bars.map(b=>({b,k:ks.filter(k=>norm(b.t.replace(/\s/g,"")).includes(k)).length})).filter(x=>x.k).sort((a,c)=>c.k-a.k).slice(0,8).map(x=>({caption:x.b.t,why:"coincide en palabras"}));
+const norm=w=>w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zñ ]/g,"");
+function rima(t){const ws=norm(t).split(/\s+/).filter(Boolean);const w=ws[ws.length-1]||"";const m=w.match(/[aeiou][^aeiou]*[aeiou]?[^aeiou]*$/);return m?m[0]:w}
+/* palabras que llevan a cada mood */
+const MW={
+ amor:"amor amo enamor novia novio quiero beso abrazo extrano linda lindo ella crush pareja cita corazon mi vida",
+ desamor:"ex corte cortamos terminamos dejo deje visto ghost adios basta mintio miente cuerno engano no me habla se fue olvidar otra otro traicion",
+ "bajón":"triste bajon mal solo sola cansado harto llorar ansiedad dormir depre vacio nadie perdido no puedo",
+ ego:"nuevo tema salio propio fuego mejor rompe temazo crack flow gane corona rey arriba exito estreno lanzamiento numero uno",
+ escritura:"escribir escribo letra letras rap cancion cuaderno rimar rima componer musica tema disco",
+ "superación":"arranco cero metele seguir sueno sueño lograr ganar esfuerzo objetivo adelante aflojar volver levantar puedo meta",
+ calle:"amigos amigo pibes ñeris barrio junta hermano hermanos banda calle familia aguante",
+ joda:"joda fiesta previa boliche birra champagne finde salir noche party bailar tomar",
+ "crítica":"envidia haters chusma giles falsos critican hablan careta ortiva mienten"
+};
+const moodsOf=q=>{const n=" "+norm(q)+" ";return Object.keys(MW).filter(m=>MW[m].split(" ").some(w=>w.length>2&&n.includes(w)))};
+let qres=[],seen=new Set(),lastQ="",page=0;
+const pretty=m=>m.join(" · ");
+function renderQ(head){
+ $("qhead").textContent=head||"";
+ $("qout").innerHTML=qres.map((r,i)=>`<li><button class="pick" data-p="${i}"><span>${esc(r.b.t)}</span><small>${esc((r.b.s?"«"+r.b.s+"» · ":"")+pretty(r.b.m||[]))}</small></button><button class="cp mono" data-q="${i}" aria-label="copiar">copiar</button></li>`).join("");
+ $("qout").scrollTop=0;
+ $("qmore").hidden=!qres.length;
 }
+function rank(score){
+ return bars.map(b=>({b,k:score(b)})).sort((a,c)=>(c.k-a.k)||((seen.has(a.b.id)?1:0)-(seen.has(c.b.id)?1:0))||((c.b.v||0)-(a.b.v||0)));
+}
+function take10(list){const out=list.slice(page*10,page*10+10);if(out.length<10)out.push(...list.slice(0,10-out.length));out.forEach(x=>seen.add(x.b.id));return out}
+let lastScore=null,lastHead="";
+function run(score,head){lastScore=score;lastHead=head;page=0;qres=take10(rank(score));renderQ(head)}
 function ask(){
  const q=$("q").value.trim();if(!q)return;
- if(!bars.length){$("qstat").textContent="todavía cargando, probá de nuevo";return}
- qres=localQ(q);
- if(!qres.length){qres=[...bars].sort(()=>Math.random()-.5).slice(0,3).map(b=>({caption:b.t,why:"no encontré justo eso, van estas"}))}
- renderQ();$("qstat").textContent="";
+ if(!bars.length){$("qhead").textContent="todavía cargando, probá de nuevo";return}
+ lastQ=q;
+ const rm=q.match(/rim[ea]\w*\s+con\s+(.+)/i);
+ if(rm){const r=rima(rm[1]);run(b=>rima(b.t.replace(/[…\.]+$/,""))===r?5:0,"las que terminan en -"+r+" primero");return}
+ const STOP=" esta este esto estoy tengo tiene para pero como cuando todo toda nada porque donde sobre desde hasta solo bien algo eso esa ese mucho muy hace hacer ";
+ const ms=moodsOf(q),ks=norm(q).split(/\s+/).filter(w=>w.length>3&&!STOP.includes(" "+w+" "));
+ const has=(t,k)=>norm(t).split(/\s+/).some(w=>w===k||w===k+"s"||w+"s"===k);
+ run(b=>ks.filter(k=>has(b.t,k)).length*3+(b.m||[]).filter(m=>ms.includes(m)).length*2,ms.length?"van por "+pretty(ms)+" · tocá una y te tiro más de esa onda":"tocá una y te tiro más de esa onda");
 }
+function like(r){
+ const ms=r.b.m||[];
+ seen.add(r.b.id);
+ run(b=>b.id===r.b.id?-9:(b.m||[]).filter(m=>ms.includes(m)).length*2+(r.b.s&&b.s===r.b.s?3:0),"más como «"+[...r.b.t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,"").replace(/[…\.]+$/,"").trim()].slice(0,40).join("")+"…»");
+}
+$("qout").addEventListener("click",async e=>{
+ const c=e.target.closest(".cp");
+ if(c){try{await navigator.clipboard.writeText(qres[c.dataset.q].b.t);c.textContent="✓"}catch(er){c.textContent="?"}return}
+ const p=e.target.closest(".pick");if(p)like(qres[p.dataset.p]);
+});
+$("qmore").onclick=()=>{if(!lastScore)return;page++;const l=rank(lastScore);if(page*10>=l.length)page=0;qres=take10(l);renderQ(lastHead)};
 $("qgo").onclick=ask;$("q").onkeydown=e=>{if(e.key==="Enter")ask()};
 }
 </script>
