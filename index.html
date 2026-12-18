@@ -358,7 +358,7 @@ const byId=id=>bars.find(b=>b.id===id);
 let ytApi=null,player=null,cur=null,stopT=0;
 function api(){return ytApi||(ytApi=new Promise((ok,ko)=>{window.onYouTubeIframeAPIReady=()=>ok(window.YT);const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=ko;document.head.appendChild(s)}))}
 api().catch(()=>{});
-const SNIP=20;
+const SNIP=30;
 async function play(b){
  if(!b)return;cur=b;const v=vid(b),t=atOf(b)??0;
  $("ytname").textContent="«"+b.s+"» · "+b.t.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,"").slice(0,48);
